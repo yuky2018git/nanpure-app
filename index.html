@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2457a6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="ナンプレ">
+<title>ナンプレ</title>
+<style>
+:root{--blue:#2457a6;--blue2:#e8f0ff;--ink:#182235;--muted:#667085;--line:#c8d2e1;--thick:#52657e;--bg:#f3f6fb;--white:#fff;--red:#c62828;--green:#18794e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom)}
+header{position:sticky;top:0;z-index:10;background:rgba(243,246,251,.97);padding:10px 2px 9px;border-bottom:1px solid #dce3ed;backdrop-filter:blur(8px)}
+h1{font-size:21px;margin:0 0 8px;text-align:center;color:var(--blue)}
+nav{display:flex;gap:6px}button,select,input{font:inherit}button{border:0;border-radius:9px;padding:10px 12px;background:var(--blue);color:white;font-weight:650;cursor:pointer}button.secondary{background:#e7edf6;color:#24344d}button.danger{background:#a83232}button:disabled{opacity:.45}
+nav button{flex:1;padding:9px 4px;font-size:13px}.tab{display:none;padding:12px 0 24px}.tab.active{display:block}
+.panel{background:white;border:1px solid #e0e6ef;border-radius:13px;padding:12px;margin-bottom:12px;box-shadow:0 2px 8px #24344d0a}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.row>*{flex:1}.row .fit{flex:0 0 auto}
+label{font-size:13px;color:#475467;font-weight:600;display:block;margin-bottom:5px}select,input[type=text]{width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:10px;background:white;color:var(--ink)}
+#status{font-size:13px;color:var(--muted);text-align:center;margin:8px 0;min-height:20px}
+#board{width:min(100%,440px);aspect-ratio:1;margin:8px auto 12px;display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(9,1fr);border:2px solid #34445b;background:white;touch-action:manipulation}
+.cell{min-width:0;min-height:0;border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0;background:white;color:#172b4d;font-size:clamp(17px,5.3vw,27px);padding:0;text-align:center;font-weight:600}
+.cell:nth-child(3n){border-right:2px solid var(--thick)}.cell:nth-child(9n){border-right:0}
+.cell:nth-child(n+19):nth-child(-n+27),.cell:nth-child(n+46):nth-child(-n+54){border-bottom:2px solid var(--thick)}
+.cell:nth-child(n+73){border-bottom:0}
+.cell.given{background:#eef2f7;color:#26364c}.cell.selected{background:#cfe0ff!important;outline:2px solid var(--blue);outline-offset:-2px}
+.cell.peer{background:#f1f6ff}.cell.same{background:#dce9ff}.cell.error{color:var(--red);background:#fff0f0}.cell:focus{outline:2px solid var(--blue);outline-offset:-2px;z-index:1}
+#numbers{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;max-width:440px;margin:auto}#numbers button{padding:11px 0;font-size:19px;background:#e7edf6;color:#18345d}#numbers button.active{background:var(--blue);color:white}
+.small{font-size:12px;color:var(--muted)}.section-title{font-size:16px;margin:0 0 10px}
+.problem-grid{display:grid;grid-template-columns:repeat(9,1fr);gap:0;border:2px solid #52657e;max-width:440px;aspect-ratio:1;margin:10px auto;background:white}
+.problem-grid input{width:100%;height:100%;min-width:0;min-height:0;border:0;border-right:1px solid #c8d2e1;border-bottom:1px solid #c8d2e1;border-radius:0;text-align:center;padding:0;font-size:clamp(14px,4.2vw,21px);font-weight:600}
+.problem-grid input:nth-child(3n){border-right:2px solid #52657e}.problem-grid input:nth-child(9n){border-right:0}
+.problem-grid input:nth-child(n+19):nth-child(-n+27),.problem-grid input:nth-child(n+46):nth-child(-n+54){border-bottom:2px solid #52657e}
+.problem-grid input:nth-child(n+73){border-bottom:0}
+.item{display:flex;align-items:center;gap:8px;border-top:1px solid #edf0f5;padding:10px 0}.item .name{flex:1;min-width:0;overflow-wrap:anywhere}.item button{padding:8px 10px;font-size:12px}
+#message{min-height:22px;text-align:center;font-weight:600;font-size:14px;margin:6px}
+@media(min-width:600px){main{max-width:520px;margin:auto}header{padding-left:max(2px,calc((100vw - 520px)/2));padding-right:max(2px,calc((100vw - 520px)/2))}}
+</style>
+</head>
+<body>
+<header><h1>ナンプレ</h1><nav>
+<button id="playTab" class="secondary">プレイ</button><button id="manageTab" class="secondary">問題登録</button><button id="dataTab" class="secondary">データ管理</button>
+</nav></header>
+<main>
+<section id="play" class="tab active">
+ <div class="panel">
+  <div class="row"><div><label for="difficulty">自動生成の難易度</label><select id="difficulty"><option value="easy">初級</option><option value="medium" selected>中級</option><option value="hard">上級</option></select></div><div><label for="source">出題する問題</label><select id="source"><option value="auto">自動生成</option><option value="saved">登録した問題</option></select></div><button id="newGame" class="fit">新しい問題</button></div>
+  <div class="row" style="margin-top:9px"><span class="small" id="puzzleName">自動生成問題</span><span class="small" id="timer" style="text-align:right">00:00</span></div>
+ </div>
+ <div id="board" aria-label="ナンプレ盤面"></div>
+ <div id="message" aria-live="polite">マスを選び、下の数字を入力してください。</div>
+ <div id="numbers"></div>
+ <div class="row" style="margin-top:10px"><button id="erase" class="secondary">消去</button><button id="check" class="secondary">入力チェック</button><button id="reset" class="secondary">やり直す</button></div>
+</section>
+<section id="manage" class="tab">
+ <div class="panel">
+  <h2 class="section-title">問題を登録する</h2>
+  <label for="problemName">問題名</label><input id="problemName" type="text" maxlength="40" placeholder="例：新聞の問題 1">
+  <p class="small">マスをタップして数字を入力してください。空欄はそのままにします。数字は1～9です。</p>
+  <div class="problem-grid" id="entryGrid"></div>
+  <div class="row"><button id="saveProblem">この問題を登録</button><button id="clearEntry" class="secondary">入力をクリア</button></div>
+  <p class="small" id="editNote">登録前に、問題に矛盾がないか確認します。</p>
+ </div>
+ <div class="panel"><h2 class="section-title">登録済みの問題</h2><div id="savedList" class="small">まだ問題は登録されていません。</div></div>
+</section>
+<section id="data" class="tab">
+ <div class="panel"><h2 class="section-title">バックアップ・復元</h2><p class="small">登録した問題をJSONファイルに保存できます。機種変更やブラウザのデータ消去に備えて、定期的にバックアップしてください。</p>
+ <div class="row"><button id="export">バックアップを保存</button><button id="importBtn" class="secondary">バックアップを読み込む</button><input id="fileInput" type="file" accept="application/json,.json" hidden></div>
+ <p class="small" id="dataStatus"></p></div>
+ <div class="panel"><h2 class="section-title">このアプリについて</h2><p class="small">データはこのiPhoneのブラウザ内に保存されます。GitHub Pagesで公開しても、登録した問題が自動的に他の端末へ同期されることはありません。</p></div>
+</section>
+</main>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const STORAGE='sudoku_saved_v1';
+let saved=loadSaved(), board=Array(81).fill(0), solution=Array(81).fill(0), givens=Array(81).fill(false), selected=-1, seconds=0, timerId=null, original=Array(81).fill(0), editingId=null;
+function loadSaved(){try{const x=JSON.parse(localStorage.getItem(STORAGE)||'[]');return Array.isArray(x)?x:[]}catch(e){return []}}
+function persist(){localStorage.setItem(STORAGE,JSON.stringify(saved))}
+function validGrid(a){if(!Array.isArray(a)||a.length!==81||a.some(v=>!Number.isInteger(v)||v<0||v>9))return false;for(let i=0;i<81;i++)if(a[i]){const r=Math.floor(i/9),c=i%9;for(let j=0;j<81;j++)if(j!==i&&a[j]===a[i]&&(Math.floor(j/9)===r||j%9===c|| (Math.floor(Math.floor(j/9)/3)===Math.floor(r/3)&&Math.floor((j%9)/3)===Math.floor(c/3))))return false}return true}
+function candidates(a,i){let used=new Set(),r=Math.floor(i/9),c=i%9;for(let k=0;k<9;k++){used.add(a[r*9+k]);used.add(a[k*9+c])}let br=Math.floor(r/3)*3,bc=Math.floor(c/3)*3;for(let y=0;y<3;y++)for(let x=0;x<3;x++)used.add(a[(br+y)*9+bc+x]);let out=[];for(let n=1;n<=9;n++)if(!used.has(n))out.push(n);return out}
+function solve(a,limit=2){let count=0,first=null;function go(){if(count>=limit)return;let best=-1,opts=null;for(let i=0;i<81;i++)if(!a[i]){let p=candidates(a,i);if(!opts||p.length<opts.length){best=i;opts=p;if(p.length<=1)break}}if(best<0){count++;if(!first)first=a.slice();return}if(!opts.length)return;for(const n of opts){a[best]=n;go();a[best]=0;if(count>=limit)return}}go();return {count,solution:first}}
+function shuffled(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function generateFull(){let a=Array(81).fill(0);function go(){let best=-1,opts=null;for(let i=0;i<81;i++)if(!a[i]){let p=candidates(a,i);if(!opts||p.length<opts.length){best=i;opts=p;if(p.length<=1)break}}if(best<0)return true;for(const n of shuffled(opts)){a[best]=n;if(go())return true;a[best]=0}return false}go();return a}
+function makePuzzle(level){let sol=generateFull(),p=sol.slice(),target=level==='easy'?40:level==='medium'?34:29,indices=shuffled([...Array(81).keys()]);for(const i of indices){if(p.filter(Boolean).length<=target)break;let old=p[i];p[i]=0;let res=solve(p.slice(),2);if(res.count!==1)p[i]=old}return {p,sol}}
+function renderBoard(){const el=$('board');el.innerHTML='';for(let i=0;i<81;i++){let b=document.createElement('button');b.type='button';b.className='cell';b.textContent=board[i]||'';b.setAttribute('aria-label',`${Math.floor(i/9)+1}行${i%9+1}列 ${board[i]||'空欄'}`);if(givens[i])b.classList.add('given');if(selected===i)b.classList.add('selected');if(selected>=0){let r=Math.floor(i/9),c=i%9,sr=Math.floor(selected/9),sc=selected%9;if(r===sr||c===sc||(Math.floor(r/3)===Math.floor(sr/3)&&Math.floor(c/3)===Math.floor(sc/3)))b.classList.add('peer');if(board[i]&&board[i]===board[selected])b.classList.add('same')}if(board[i]&&!givens[i]&&!isValidAt(i))b.classList.add('error');b.addEventListener('click',()=>{selected=i;renderBoard()});el.appendChild(b)}}
+function isValidAt(i){let n=board[i];if(!n)return true;let r=Math.floor(i/9),c=i%9;for(let j=0;j<81;j++)if(j!==i&&board[j]===n&&(Math.floor(j/9)===r||j%9===c||(Math.floor(Math.floor(j/9)/3)===Math.floor(r/3)&&Math.floor((j%9)/3)===Math.floor(c/3))))return false;return true}
+function renderNumbers(){let el=$('numbers');el.innerHTML='';for(let n=1;n<=9;n++){let b=document.createElement('button');b.textContent=n;b.addEventListener('click',()=>put(n));el.appendChild(b)}}
+function put(n){if(selected<0){$('message').textContent='先にマスを選んでください。';return}if(givens[selected]){$('message').textContent='最初からある数字は変更できません。';return}board[selected]=n;renderBoard();checkComplete()}
+function checkComplete(){if(board.every(Boolean)){if(board.every((v,i)=>v===solution[i]))$('message').textContent='🎉 正解です！おめでとうございます！';else $('message').textContent='まだ違う数字があります。赤い数字を確認してください。'}}
+function stopTimer(){if(timerId)clearInterval(timerId);timerId=null}
+function startTimer(){stopTimer();seconds=0;updateTimer();timerId=setInterval(()=>{seconds++;updateTimer()},1000)}
+function updateTimer(){$('timer').textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0')}
+function startPuzzle(p,sol,name){board=p.slice();original=p.slice();solution=sol.slice();givens=p.map(Boolean);selected=-1;$('puzzleName').textContent=name;renderBoard();$('message').textContent='マスを選び、下の数字を入力してください。';startTimer()}
+function newGame(){if($('source').value==='saved'){if(!saved.length){$('message').textContent='登録した問題がありません。先に問題を登録してください。';return}let s=saved[Math.floor(Math.random()*saved.length)];let res=solve(s.grid.slice(),1);if(!res.solution){$('message').textContent='この問題は解けません。登録内容を確認してください。';return}startPuzzle(s.grid,res.solution,s.name)}else{let g=makePuzzle($('difficulty').value);startPuzzle(g.p,g.sol,'自動生成・'+$('difficulty').selectedOptions[0].text)}}
+function makeEntry(){let el=$('entryGrid');el.innerHTML='';for(let i=0;i<81;i++){let x=document.createElement('input');x.inputMode='numeric';x.maxLength=1;x.setAttribute('aria-label',`${Math.floor(i/9)+1}行${i%9+1}列`);x.dataset.index=i;x.addEventListener('input',()=>{x.value=x.value.replace(/[^1-9]/g,'').slice(0,1);});x.addEventListener('keydown',e=>{let j=Number(x.dataset.index);if(e.key==='ArrowRight'&&j%9<8)el.children[j+1].focus();if(e.key==='ArrowLeft'&&j%9>0)el.children[j-1].focus();if(e.key==='ArrowDown'&&j<72)el.children[j+9].focus();if(e.key==='ArrowUp'&&j>=9)el.children[j-9].focus()});el.appendChild(x)}}
+function entryArray(){return [...$('entryGrid').querySelectorAll('input')].map(x=>x.value?Number(x.value):0)}
+function setEntry(a){[...$('entryGrid').querySelectorAll('input')].forEach((x,i)=>x.value=a[i]||'')}
+function clearEntry(){setEntry(Array(81).fill(0));$('problemName').value='';editingId=null;$('saveProblem').textContent='この問題を登録';$('editNote').textContent='登録前に、問題に矛盾がないか確認します。'}
+function renderSaved(){let el=$('savedList');el.innerHTML='';if(!saved.length){el.textContent='まだ問題は登録されていません。';return}saved.forEach(s=>{let d=document.createElement('div');d.className='item';let name=document.createElement('span');name.className='name';name.textContent=s.name;let edit=document.createElement('button');edit.className='secondary';edit.textContent='編集';edit.onclick=()=>{setEntry(s.grid);$('problemName').value=s.name;editingId=s.id;$('saveProblem').textContent='変更を保存';$('editNote').textContent='編集中です。';showTab('manage');};let play=document.createElement('button');play.textContent='プレイ';play.onclick=()=>{$('source').value='saved';startPuzzle(s.grid,solve(s.grid.slice(),1).solution,s.name);showTab('play')};let del=document.createElement('button');del.className='danger';del.textContent='削除';del.onclick=()=>{if(confirm('「'+s.name+'」を削除しますか？')){saved=saved.filter(x=>x.id!==s.id);persist();renderSaved()}};d.append(name,edit,play,del);el.appendChild(d)})}
+function saveProblem(){let grid=entryArray(),name=$('problemName').value.trim()||'名前なしの問題';if(!grid.some(Boolean)){alert('数字を1つ以上入力してください。');return}if(!validGrid(grid)){alert('同じ行・列・3×3ブロックに同じ数字があります。修正してください。');return}let result=solve(grid.slice(),2);if(result.count===0){alert('この問題には解答がありません。入力を確認してください。');return}if(result.count>1&&!confirm('解答が複数ある問題です。このまま登録しますか？'))return;let item={id:editingId||String(Date.now())+'-'+Math.random().toString(36).slice(2,7),name,grid};if(editingId)saved=saved.map(x=>x.id===editingId?item:x);else saved.push(item);persist();renderSaved();clearEntry();alert('問題を登録しました。')}
+function showTab(which){document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));$(which).classList.add('active');document.querySelectorAll('nav button').forEach(x=>x.classList.add('secondary'));$(which+'Tab').classList.remove('secondary');if(which==='manage')renderSaved()}
+function exportData(){let blob=new Blob([JSON.stringify({app:'nanpure',version:1,exportedAt:new Date().toISOString(),problems:saved},null,2)],{type:'application/json'});let url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='nanpure-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(url);$('dataStatus').textContent='バックアップファイルを保存しました。'}
+function importData(file){let r=new FileReader();r.onload=()=>{try{let obj=JSON.parse(r.result),arr=Array.isArray(obj)?obj:obj.problems;if(!Array.isArray(arr))throw Error();let cleaned=arr.map(x=>({id:String(x.id||Date.now()+Math.random()),name:String(x.name||'読み込み問題').slice(0,40),grid:x.grid}));if(cleaned.some(x=>!validGrid(x.grid)||!x.grid.some(Boolean)))throw Error();if(!confirm(cleaned.length+'件の問題を読み込みます。現在の登録問題 '+saved.length+' 件に追加しますか？'))return;saved.push(...cleaned);persist();renderSaved();$('dataStatus').textContent=cleaned.length+'件を読み込みました。'}catch(e){alert('ファイルを読み込めません。ナンプレのバックアップJSONを選択してください。')}};r.readAsText(file)}
+$('playTab').onclick=()=>showTab('play');$('manageTab').onclick=()=>showTab('manage');$('dataTab').onclick=()=>showTab('data');
+$('newGame').onclick=newGame;$('erase').onclick=()=>{if(selected>=0&&!givens[selected]){board[selected]=0;renderBoard();$('message').textContent='数字を消去しました。'}};$('check').onclick=()=>{$('message').textContent=board.every((v,i)=>!v||isValidAt(i))?'入力に矛盾はありません。':'同じ行・列・3×3ブロックに重複があります。赤い数字を確認してください。';renderBoard()};$('reset').onclick=()=>{board=original.slice();renderBoard();$('message').textContent='最初の状態に戻しました。'};
+$('saveProblem').onclick=saveProblem;$('clearEntry').onclick=clearEntry;$('export').onclick=exportData;$('importBtn').onclick=()=>$('fileInput').click();$('fileInput').onchange=e=>{if(e.target.files[0])importData(e.target.files[0]);e.target.value=''};
+makeEntry();renderNumbers();renderSaved();newGame();showTab('play');
+})();
+</script>
+</body>
+</html>
